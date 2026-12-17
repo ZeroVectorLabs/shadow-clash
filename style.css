@@ -53,3 +53,35 @@ main{margin-top:52px}
 body{font-size:13px;gap:20px}
 footer{width:96%}button{padding:12px 9px}header button{width:36px;height:36px}
 }
+#logo,#world{display:none}
+.three #world{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.three #sky{display:none}
+.three{--size:min(89vw,72svh,780px);font:600 15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;gap:4.5svh;background:#12172b}
+.three #board{border:0;outline:none;aspect-ratio:1/.82;gap:0;background:none;box-shadow:none}
+.three .cell{border:0;box-shadow:none;background:transparent;overflow:visible}
+.three .cell:active{transform:none}
+.three .selected,.three .target,.three .pick:hover{outline:2px solid #ffdf88;background:#ffcf6326;box-shadow:inset 0 0 14px #ffda6670}
+.badge{position:absolute;right:1%;bottom:1%;width:36%;border:1.5px solid currentColor;border-radius:50%;background:#111729;box-shadow:0 2px 4px #09061488;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;padding:2%;color:#ffde9d}
+.m1{color:#84eaff}.m2{color:#ff99bf}.m3{background:#976419;color:white;fill:#ffd460}.m4{color:#ff8676}.m5{color:white;background:#591b28;width:29%;stroke-width:3}
+h1{font:bold min(7vw,6svh) Georgia,serif;text-transform:uppercase;letter-spacing:.035em;margin:0;color:#ffecbe;text-shadow:0 3px 0 #6d3927,0 4px 14px #000}
+header{position:relative;z-index:1}
+header>div,footer{background:radial-gradient(ellipse,#0b0e20eb 0%,transparent 73%)}
+#subtitle{font:bold 12px Arial;letter-spacing:.35em;margin-top:6px}
+.three aside,.three button:not(.cell){background:#10182bee;border:1px solid #a98658;border-radius:10px;box-shadow:0 3px 10px #04071880}
+.three button:not(.cell){letter-spacing:.07em;font-size:13px;min-height:42px}
+.three header button{border-radius:50%;font-size:20px}
+.three button.primary{background:linear-gradient(#ffe2a2,#efac4b);border-color:#ffd487;color:#201830}
+.three button.online{background:#126074;border-color:#52d4d5;color:white}
+.three aside{top:39%;padding:15px 8px;font-family:Georgia,serif}
+.three small{font:600 12px Arial}
+.three #note{background:#101629de;padding:6px 12px;border-radius:20px;width:fit-content;margin:0 auto 10px}
+@media(max-width:940px),(max-aspect-ratio:13/10){
+.three{--size:min(89vw,63svh);gap:4svh;font-size:14px}
+.three aside{top:auto;bottom:calc(100% + 22px);width:48%;font-size:13px;padding:8px 3px}
+.three main{margin-top:67px}
+.three #left{left:0}.three #right{left:auto;right:0}
+.three small{display:inline;font-size:10px;margin-left:5px}
+.three .count{margin:6px 0 0}.three .count b{height:4px}
+.three header button{width:38px;min-height:38px}
+.three button:not(.cell){padding:10px}
+}

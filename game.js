@@ -1,3 +1,12 @@
+let sync
+try{sync=arena();document.body.classList.add('three')}catch(error){console.warn(error)}
+const marks=[
+'M3 16L5 8L11 4L18 6L22 15L17 20H8Z M5 8L12 10L18 6 M12 10L14 16L22 15 M14 16L8 20',
+'M5 3H15L20 8V21H5Z M15 3V9H20 M9 12H16 M9 16H16',
+'M5 3L16 16 M19 3L8 16 M9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18 M21 18A3 3 0 1 1 15 18A3 3 0 1 1 21 18',
+'M5 22V3 M5 4Q9 1 14 5L21 4V14Q16 17 12 14L5 13Z',
+'M15 14A6.5 6.5 0 1 1 8 9L11 7L16 11Z M14 8Q14 3 19 5 M19 2V8 M16 5H22',
+'M7 8C7 1 18 1 17 8C17 12 12 11 12 15 M12 19V20']
 const names=['Rock','Paper','Scissors','Flag','Trap','Unknown'],teams=['Ninja','Samurai'],modal=$('modal')
 let board,me,phase,turn,selected,peer,link,timer,roomTimer,muted=false,audio,round,remoteReady
 function beep(freq=520){
@@ -32,14 +41,15 @@ function render(msg,hit){
  const pick=own&&(setup||play&&p.t<3),target=play&&selected!==null&&legal(selected,i,me)
  const b=button('',()=>choose(i),'cell '+((i+Math.floor(i/6))%2?'alt ':'')+(p?(p.team?'red ':'blue '):'')+(selected===i?'selected ':'')+(pick?'pick ':'')+(target?'target ':'')+(i===hit?'hit':''))
  b.setAttribute('aria-label',(p?teams[p.team]+' '+names[show]:'Empty')+' '+('ABCDEF'[i%6])+(1+Math.floor(i/6)))
- if(p)b.append(sprite(p.team,show))
+ if(p&&sync)b.innerHTML='<svg class="badge m'+show+'" viewBox="0 0 24 24"><path d="'+marks[show]+'"/></svg>'
+ else if(p)b.append(sprite(p.team,show))
  grid.append(b)
  })
  for(const side of [0,1]){
  let panel=$(side?'right':'left'),n=board.filter(p=>p?.team===side).length
  panel.style.color=side?'var(--b)':'var(--a)'
  panel.innerHTML=teams[side].toUpperCase()+'<small>'+(side===me?'YOU':link?'RIVAL':'CPU')+' · '+n+'/12</small><div class="count">'+Array.from({length:12},(_,i)=>'<b class="'+(i<n?'':'dim')+'"></b>').join('')+'</div>'
- panel.prepend(sprite(side))
+ if(!sync)panel.prepend(sprite(side))
  }
  note(msg||(setup?(selected===null?'Swap two pieces to set your formation':'Choose another piece to swap with '+names[board[selected].t]):phase==='waiting'?'Waiting for your friend to ready up…':turn===me?'Your turn · '+(selected===null?'Select a fighter':names[board[selected].t]+' selected'):'Opponent’s turn…'))
  let a=$('actions');a.replaceChildren()
@@ -47,6 +57,7 @@ function render(msg,hit){
  a.append(button('Shuffle',()=>{board.splice(24,12,...army(me));selected=null;beep();render()}),button(link?'Ready':'Play CPU',start,'primary'))
  if(!link)a.append(button('Online',lobby,'online'))
  }
+ sync?.()
  if(link||!setup)a.append(button(phase==='end'?'New game':link?'Leave':'Restart',()=>phase==='end'?leave():confirmExit()))
 }
 function choose(i){
