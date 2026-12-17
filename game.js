@@ -1,0 +1,161 @@
+const names=['Rock','Paper','Scissors','Flag','Trap','Unknown'],teams=['Ninja','Samurai'],modal=$('modal')
+let board,me,phase,turn,selected,peer,link,timer,roomTimer,muted=false,audio,round,remoteReady
+function beep(freq=520){
+ if(muted)return
+ try{audio??=new AudioContext();audio.resume()
+ const osc=audio.createOscillator(),amp=audio.createGain()
+ osc.type='triangle';osc.frequency.value=freq;osc.frequency.exponentialRampToValueAtTime(freq*.6,audio.currentTime+.15)
+ amp.gain.value=.14;amp.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.18)
+ osc.connect(amp).connect(audio.destination);osc.start();osc.stop(audio.currentTime+.2)}catch{}
+}
+function army(team){
+ let a=[0,0,0,1,1,1,2,2,2,Math.floor(Math.random()*3),3,4]
+ do{for(let i=11;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.indexOf(3)<6)
+ return a.map(t=>({t,team}))
+}
+function reset(side=0){
+ clearTimeout(timer);me=side;phase='setup';turn=0;round=1;selected=null;remoteReady=false
+ board=[...army(1-me).reverse(),...Array(12).fill(null),...army(me)]
+ render()
+}
+function note(msg){$('note').textContent=msg}
+function button(label,fn,cls=''){
+ let b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=cls;return b
+}
+function adjacent(a,b){return Math.abs(a%6-b%6)+Math.abs(Math.floor(a/6)-Math.floor(b/6))===1}
+function legal(a,b,side){return board[a]?.team===side&&board[a].t<3&&b>=0&&b<36&&adjacent(a,b)&&board[b]?.team!==side}
+function render(msg,hit){
+ const grid=$('board');grid.replaceChildren()
+ const setup=phase==='setup',play=phase==='play'&&turn===me
+ board.forEach((p,i)=>{
+ const own=p?.team===me,show=p&&(own||p.seen||phase==='end')?p.t:5
+ const pick=own&&(setup||play&&p.t<3),target=play&&selected!==null&&legal(selected,i,me)
+ const b=button('',()=>choose(i),'cell '+((i+Math.floor(i/6))%2?'alt ':'')+(p?(p.team?'red ':'blue '):'')+(selected===i?'selected ':'')+(pick?'pick ':'')+(target?'target ':'')+(i===hit?'hit':''))
+ b.setAttribute('aria-label',(p?teams[p.team]+' '+names[show]:'Empty')+' '+('ABCDEF'[i%6])+(1+Math.floor(i/6)))
+ if(p)b.append(sprite(p.team,show))
+ grid.append(b)
+ })
+ for(const side of [0,1]){
+ let panel=$(side?'right':'left'),n=board.filter(p=>p?.team===side).length
+ panel.style.color=side?'var(--b)':'var(--a)'
+ panel.innerHTML=teams[side].toUpperCase()+'<small>'+(side===me?'YOU':link?'RIVAL':'CPU')+' · '+n+'/12</small><div class="count">'+Array.from({length:12},(_,i)=>'<b class="'+(i<n?'':'dim')+'"></b>').join('')+'</div>'
+ panel.prepend(sprite(side))
+ }
+ note(msg||(setup?(selected===null?'Swap two pieces to set your formation':'Choose another piece to swap with '+names[board[selected].t]):phase==='waiting'?'Waiting for your friend to ready up…':turn===me?'Your turn · '+(selected===null?'Select a fighter':names[board[selected].t]+' selected'):'Opponent’s turn…'))
+ let a=$('actions');a.replaceChildren()
+ if(setup){
+ a.append(button('Shuffle',()=>{board.splice(24,12,...army(me));selected=null;beep();render()}),button(link?'Ready':'Play CPU',start,'primary'))
+ if(!link)a.append(button('Online',lobby,'online'))
+ }
+ if(link||!setup)a.append(button(phase==='end'?'New game':link?'Leave':'Restart',()=>phase==='end'?leave():confirmExit()))
+}
+function choose(i){
+ if(phase==='setup'&&i>=24){
+ if(selected===null)selected=i
+ else{[board[i],board[selected]]=[board[selected],board[i]];selected=null}
+ beep();render()
+ }else if(phase==='play'&&turn===me){
+ if(selected!==null&&legal(selected,i,me)){
+ if(link)link.send({move:[35-selected,35-i],round})
+ move(selected,i)
+ }else if(board[i]?.team===me){
+ if(board[i].t>2)return note(names[board[i].t]+' stays in place')
+ selected=selected===i?null:i;beep();render()
+ }}
+}
+function start(){
+ beep(850);selected=null
+ if(link){phase='waiting';link.send({army:board.slice(24).reverse().map(p=>p.t)})}
+ if(!link||remoteReady)phase='play'
+ render()
+}
+function moves(side){
+ const list=[]
+ board.forEach((p,i)=>{if(p?.team===side)for(let j of [i-6,i+6,i-1,i+1])if(legal(i,j,side))list.push([i,j])})
+ return list
+}
+function outcome(a,b){return b===3?1:b===4?-1:a===b?0:(a-b+3)%3===1?1:-1}
+function move(i,j){
+ let a=board[i],b=board[j],result=b?outcome(a.t,b.t):1,msg=''
+ board[i]=null;selected=null;round++
+ if(b){
+ a.seen=b.seen=true
+ msg=b.t===3?'Flag captured!':b.t===4?'Trap sprung! Both fall':result===0?'Tie! Both fall':names[result>0?a.t:b.t]+' beats '+names[result>0?b.t:a.t]
+ }
+ if(result>0)board[j]=a
+ else if(!result||b.t===4)board[j]=null
+ beep(b?155:390)
+ turn=1-turn
+ const next=moves(turn),other=moves(1-turn)
+ if(b?.t===3||!next.length||!other.length||round>300){
+ let winner=b?.t===3?a.team:!next.length&&!other.length?-1:!next.length?1-turn:!other.length?turn:-1
+ phase='end';render((winner<0?'Draw':winner===me?'Victory!':'Defeat')+' · '+(b?.t===3?'Flag captured':round>300?'Turn limit':'No moves left'),j);return
+ }
+ render((msg?msg+' · ':'')+(turn===me?'Your turn':'Opponent’s turn…'),j)
+ if(!link&&turn!==me){
+ const score=([i,j])=>{
+ let p=board[j],v=Math.random()*4+Math.floor(j/6)-Math.floor(i/6)
+ if(p)v+=p.seen?outcome(board[i].t,p.t)*9:4
+ return v}
+ const best=next.map(m=>[score(m),m]).sort((a,b)=>b[0]-a[0])[0][1]
+ timer=setTimeout(()=>move(...best),950)
+ }
+}
+function pop(title,body,...buttons){
+ modal.innerHTML='<h2>'+title+'</h2>'+body
+ modal.append(...buttons);if(!modal.open)modal.showModal()
+}
+const closeBtn=()=>button('Back',()=>modal.close())
+$('help').onclick=()=>pop('How to play','<p>Capture the enemy flag or leave your rival with no legal moves. Ninjas go first.</p><p>Swap your pieces before play. On your turn, move one fighter one square horizontally or vertically. Move onto a rival to attack.</p><i>Rock beats Scissors<br>Scissors beat Paper<br>Paper beats Rock</i><p>Ties remove both fighters. A trap takes its attacker with it. Flags and traps cannot move. Battle survivors stay revealed.</p><p>A match ends in a draw after 300 moves.</p>',closeBtn())
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'×':'♫';beep()}
+function confirmExit(){pop('End match?',link?'Your friend will be disconnected.':'Your formation will reset.',closeBtn(),button('End match',leave,'primary'))}
+function leave(){
+ clearTimeout(roomTimer);let old=peer;peer=link=null;old?.destroy();modal.close();reset()
+}
+function lobby(){
+ pop('Online duel','<p>Create a room or enter your friend’s code.</p><div id="create"></div><p>— OR —</p><input maxlength="6" id="join" placeholder="CODE" aria-label="Room code" autocomplete="off"><span id="go"></span><p id="error"></p>',closeBtn())
+ $('create').append(button('Create room',()=>connect(),'primary'))
+ const join=()=>{let code=$('join').value.trim().toUpperCase();if(/^[A-Z0-9]{6}$/.test(code))connect(code);else $('error').textContent='Enter six letters or numbers.'}
+ $('go').append(button('Join',join,'online'));$('join').onkeydown=e=>{if(e.key==='Enter')join()}
+}
+function fail(message){leave();pop('Connection ended','<p>'+message+'</p>',closeBtn(),button('Online',lobby,'primary'))}
+function connect(code){
+ if(typeof Peer==='undefined')return fail('Reload the game to enable online play.')
+ const host=!code
+ if(host)code=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')
+ const id='shadowclash-zvl-v1-'+code
+ pop('Connecting','<p>Opening room…</p>',button('Cancel',leave))
+ const local=peer=host?new Peer(id):new Peer()
+ let pending
+ const timeout=()=>{clearTimeout(roomTimer);roomTimer=setTimeout(()=>{if(peer===local)fail('Could not connect. Check the code and try another network if needed.')},25000)}
+ timeout()
+ local.on('error',e=>{if(peer===local&&!link)fail(e.type==='peer-unavailable'?'Room not found. Check the code with your friend.':'Room unavailable. Please try again.')})
+ local.on('open',()=>{
+ if(peer!==local)return
+ if(!host)return accept(local.connect(id,{reliable:true}))
+ clearTimeout(roomTimer)
+ pop('Room code','<div id="code">'+code+'</div><p>Send this code to your friend.<br>Waiting for them to join…</p>',button('Copy code',async e=>{try{await navigator.clipboard.writeText(code);e.target.textContent='Copied'}catch{e.target.textContent='Select code above'}},'primary'),button('Cancel',leave))
+ })
+ local.on('connection',c=>host?accept(c):c.close())
+ function accept(c){
+ if(pending||peer!==local)return c.close()
+ pending=c;timeout()
+ c.on('open',()=>{
+ if(peer!==local)return
+ clearTimeout(roomTimer);link=c;modal.close();reset(host?0:1);note('Connected · Arrange your army and press Ready')
+ })
+ c.on('data',data=>{
+ if(link!==c)return
+ let a=data?.army,m=data?.move
+ if(Array.isArray(a)&&!remoteReady&&a.length===12&&a.every(t=>Number.isInteger(t)&&t>=0&&t<=4)&&[0,1,2,3,4].every(t=>t<3?a.filter(x=>x===t).length>=3:a.filter(x=>x===t).length===1)){
+ board.splice(0,12,...a.map(t=>({t,team:1-me})));remoteReady=true
+ if(phase==='waiting'){phase='play';render()}else note('Opponent ready · Set your formation')
+ }else if(phase==='play'&&turn!==me&&data.round===round&&Array.isArray(m)&&m.length===2&&m.every(Number.isInteger)&&legal(...m,turn))move(...m)
+ else fail('Game states differ. Start a new room.')
+ })
+ const lost=()=>{if(peer===local&&phase!=='end')fail('Your friend disconnected. Create a new room to play again.')}
+ c.on('close',lost);c.on('error',lost)
+ }
+}
+modal.oncancel=e=>{if(peer&&!link){e.preventDefault();leave()}}
+reset()
