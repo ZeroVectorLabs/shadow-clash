@@ -21,7 +21,7 @@ function army(team){
  return a.map(t=>({t,team}))
 }
 function reset(side=0){
- duel=null;clearTimeout(timer);me=side;phase='setup';turn=0;round=1;selected=null;remoteReady=false
+ stopFight();duel=null;clearTimeout(timer);me=side;phase='setup';turn=0;round=1;selected=null;remoteReady=false
  board=[...army(1-me).reverse(),...Array(14).fill(null),...army(me)]
  render()
 }
@@ -121,14 +121,6 @@ function standoff(i,j){
  }
  pop('Standoff', '<p>'+names[board[i].t]+' vs '+names[board[j].t]+'. Both fighters survive.<br>Choose new gear in secret.</p>',...gearButtons(3,pick))
 }
-function battle(a,b,msg){
- const burst=document.createElement('div')
- burst.className='clash'
- const ninja=a.team?b:a,samurai=a.team?a:b
- burst.innerHTML=figure(0,ninja.t,false)+figure(1,samurai.t,false)+'<strong>'+msg+'</strong>'
- $('board').append(burst)
- setTimeout(()=>burst.remove(),1170)
-}
 function move(i,j){
  let a=board[i],b=board[j],result=b?outcome(a.t,b.t):1,msg=''
  if(!result)return standoff(i,j)
@@ -144,7 +136,7 @@ function move(i,j){
  const next=moves(turn),other=moves(1-turn)
  if(b?.t===3||!next.length||!other.length||round>300){
  let winner=b?.t===3?a.team:!next.length&&!other.length?-1:!next.length?1-turn:!other.length?turn:-1
- phase='end';render((winner<0?'Draw':winner===me?'Victory!':'Defeat')+' · '+(b?.t===3?'Flag captured':round>300?'Turn limit':'No moves left'),j);if(b)battle(a,b,msg);return
+ phase='end';render((winner<0?'Draw':winner===me?'Victory!':'Defeat')+' · '+(b?.t===3?'Flag captured':round>300?'Turn limit':'No moves left'),j);const finish=()=>celebrate(winner,b?.t===3?'Flag captured':round>300?'Turn limit':'No moves left');if(b)battle(a,b,msg,finish);else finish();return
  }
  render((msg?msg+' · ':'')+(turn===me?'Your turn':'Opponent’s turn…'),j)
  if(b)battle(a,b,msg)
@@ -154,7 +146,7 @@ function move(i,j){
  if(p)v+=p.seen?outcome(board[i].t,p.t)*9:4
  return v}
  const best=next.map(m=>[score(m),m]).sort((a,b)=>b[0]-a[0])[0][1]
- timer=setTimeout(()=>move(...best),b?1450:950)
+ timer=setTimeout(()=>move(...best),b?3100:950)
  }
 }
 function pop(title,body,...buttons){
