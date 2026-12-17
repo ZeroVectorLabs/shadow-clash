@@ -8,13 +8,19 @@ header .mix button{font:800 17px Arial;width:34px;height:35px;letter-spacing:0}
 header .mix button+button{font-size:11px}
 #music[aria-pressed=false]{opacity:.72}
 @media(max-width:450px){header h1{font-size:clamp(16px,5.4vw,24px)}header .mix button{width:30px;height:32px}}
+
+.all-games{display:block;align-self:center;justify-self:center;width:fit-content;padding:8px 16px;border-radius:18px;background:#fff9e8;color:#173653;border:2px solid currentColor;box-shadow:0 3px #173653;font:700 14px/1.2 Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.all-games:hover,.all-games:focus-visible{background:#ffe494;text-decoration:underline}
+.all-games{margin:8px auto 3px;color:#234d35;border-radius:10px}
 </style>
 <body>
 <header><div class="mix"><button id="music" aria-label="Music">♫</button><button id="sound" aria-label="Toggle sound effects">FX</button></div><div><h1>Shadow Clash</h1>NINJA <i>VS</i> SAMURAI</div><button id="help" aria-label="How to play">?</button></header>
 <main>
 <section><aside id="left"></aside><div id="board"></div><aside id="right"></aside></section>
 <article><strong id="step"></strong><div id="portrait"></div><strong id="gearName"></strong>
-<div id="note" aria-live="polite"></div><div id="actions"></div></article>
+<div id="note" aria-live="polite"></div><div id="actions"></div>
+<a class="all-games" href="https://levi69.org/#games">← All games</a>
+</article>
 </main>
 <dialog id="fight" aria-label="Battle"></dialog><dialog id="modal"></dialog>
 <script src="peerjs.min.js"></script><script src="field.js?v=eyes1"></script><script src="combat.js?v=9"></script><script src="game.js?v=10"></script><script src="music.js?v=2"></script></body></html>
