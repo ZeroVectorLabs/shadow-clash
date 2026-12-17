@@ -91,3 +91,9 @@ body{gap:12px}
 aside{height:29px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.clash{display:none}}
+aside:not(.mine){order:-1}
+@media(min-aspect-ratio:11/10) and (min-width:761px){
+#board{aspect-ratio:7/5.35}
+.cell .unit{height:100%;width:100%}
+header,main{width:min(98vw,calc(155svh - 160px),1540px)}
+}
