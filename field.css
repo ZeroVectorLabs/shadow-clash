@@ -97,3 +97,5 @@ aside:not(.mine){order:-1}
 .cell .unit{height:100%;width:100%}
 header,main{width:min(98vw,calc(155svh - 160px),1540px)}
 }
+
+:root{--a:#9edfff;--b:#ffa692}
