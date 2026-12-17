@@ -85,3 +85,11 @@ header>div,footer{background:radial-gradient(ellipse,#0b0e20eb 0%,transparent 73
 .three header button{width:38px;min-height:38px}
 .three button:not(.cell){padding:10px}
 }
+.three .cell.alt{background:transparent}
+.three .cell.alt.selected,.three .cell.alt.target,.three .cell.alt.pick:hover{background:#ffcf6326}
+.three .cell.hit:before{content:"";position:absolute;inset:-55% 46%;z-index:3;pointer-events:none;background:white;box-shadow:0 0 8px 4px #ffb431;transform:rotate(48deg) scaleY(0);animation:slash .48s ease-out}
+@keyframes slash{35%{transform:rotate(48deg) scaleY(1)}100%{transform:rotate(48deg) scaleY(1.2);opacity:0}}
+dialog .badge{position:static;display:block;width:38px;height:38px;margin:0 auto 6px;padding:3px}
+dialog .gear{font-size:12px!important;min-width:27%;padding:9px 4px!important;margin:3px}
+dialog .gear.current{border-color:#62edfb!important;background:#164357!important}
+@media(max-width:420px){.three #actions button{font-size:11px}}

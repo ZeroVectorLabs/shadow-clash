@@ -63,6 +63,20 @@ function arena(){
  box(scene,0x433b4a,x,.012,z,.99,.08,.99)
  box(scene,color,x,.055,z,.972,.054,.972)
  }
+ // Draw static scenery in batches, keeping moving petals independent.
+ scene.updateMatrixWorld(true)
+ const batches=new Map()
+ scene.traverse(o=>{
+ if(!o.isMesh||petals.includes(o))return
+ const key=o.geometry.id+'-'+o.material.id
+ if(!batches.has(key))batches.set(key,[])
+ batches.get(key).push(o)
+ })
+ for(const list of batches.values()){
+ const base=list[0],batch=new T.InstancedMesh(base.geometry,base.material,list.length)
+ list.forEach((o,i)=>{batch.setMatrixAt(i,o.matrixWorld);o.removeFromParent()})
+ scene.add(batch)
+ }
  function fighter(side){
  let p=group(scene),c=side?red:blue,edge=side?gold:0x53f8ff
  disk(p,0x37313f,0,.008,0,.88,.012,.65)

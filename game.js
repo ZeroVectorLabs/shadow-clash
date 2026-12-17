@@ -8,7 +8,7 @@ const marks=[
 'M15 14A6.5 6.5 0 1 1 8 9L11 7L16 11Z M14 8Q14 3 19 5 M19 2V8 M16 5H22',
 'M7 8C7 1 18 1 17 8C17 12 12 11 12 15 M12 19V20']
 const names=['Rock','Paper','Scissors','Flag','Trap','Unknown'],teams=['Ninja','Samurai'],modal=$('modal')
-let board,me,phase,turn,selected,peer,link,timer,roomTimer,muted=false,audio,round,remoteReady
+let duel,board,me,phase,turn,selected,peer,link,timer,roomTimer,muted=false,audio,round,remoteReady
 function beep(freq=520){
  if(muted)return
  try{audio??=new AudioContext();audio.resume()
@@ -23,7 +23,7 @@ function army(team){
  return a.map(t=>({t,team}))
 }
 function reset(side=0){
- clearTimeout(timer);me=side;phase='setup';turn=0;round=1;selected=null;remoteReady=false
+ duel=null;clearTimeout(timer);me=side;phase='setup';turn=0;round=1;selected=null;remoteReady=false
  board=[...army(1-me).reverse(),...Array(12).fill(null),...army(me)]
  render()
 }
@@ -51,10 +51,10 @@ function render(msg,hit){
  panel.innerHTML=teams[side].toUpperCase()+'<small>'+(side===me?'YOU':link?'RIVAL':'CPU')+' · '+n+'/12</small><div class="count">'+Array.from({length:12},(_,i)=>'<b class="'+(i<n?'':'dim')+'"></b>').join('')+'</div>'
  if(!sync)panel.prepend(sprite(side))
  }
- note(msg||(setup?(selected===null?'Swap two pieces to set your formation':'Choose another piece to swap with '+names[board[selected].t]):phase==='waiting'?'Waiting for your friend to ready up…':turn===me?'Your turn · '+(selected===null?'Select a fighter':names[board[selected].t]+' selected'):'Opponent’s turn…'))
+ note(msg||(setup?(selected===null?'Tap any unit to choose its gear':'Choose another piece to swap with '+names[board[selected].t]):phase==='waiting'?'Waiting for your friend to ready up…':turn===me?'Your turn · '+(selected===null?'Select a fighter':names[board[selected].t]+' selected'):'Opponent’s turn…'))
  let a=$('actions');a.replaceChildren()
  if(setup){
- a.append(button('Shuffle',()=>{board.splice(24,12,...army(me));selected=null;beep();render()}),button(link?'Ready':'Play CPU',start,'primary'))
+ a.append(button('Random',()=>{board.splice(24,12,...army(me));selected=null;beep();render()}),button(link?'Ready':'Play CPU',start,'primary'))
  if(!link)a.append(button('Online',lobby,'online'))
  }
  sync?.()
@@ -62,9 +62,21 @@ function render(msg,hit){
 }
 function choose(i){
  if(phase==='setup'&&i>=24){
- if(selected===null)selected=i
- else{[board[i],board[selected]]=[board[selected],board[i]];selected=null}
- beep();render()
+ const unit=board[i]
+ const equip=t=>{
+ if(t>=3){
+ const j=board.findIndex(p=>p?.team===me&&p.t===t)
+ ;[board[i],board[j]]=[board[j],board[i]]
+ }else if(unit.t>=3){
+ const j=board.findIndex(p=>p?.team===me&&p.t<3)
+ board[j].t=unit.t;unit.t=t
+ }else unit.t=t
+ modal.close();beep();render()
+ }
+ pop('Choose gear','<p>'+('ABCDEF'[i%6])+(1+Math.floor(i/6))+' · '+names[unit.t]+'</p>',...gearButtons(5,equip,unit.t))
+ const info=document.createElement('p')
+ info.textContent=unit.t>=3?'Choosing a weapon moves this '+names[unit.t].toLowerCase()+' to the first fighter.':'Choosing Flag or Trap swaps its position with this fighter.'
+ modal.append(info,closeBtn())
  }else if(phase==='play'&&turn===me){
  if(selected!==null&&legal(selected,i,me)){
  if(link)link.send({move:[35-selected,35-i],round})
@@ -86,15 +98,42 @@ function moves(side){
  return list
 }
 function outcome(a,b){return b===3?1:b===4?-1:a===b?0:(a-b+3)%3===1?1:-1}
+function gearButtons(n,fn,current){
+ return names.slice(0,n).map((name,t)=>{
+ let b=button(name,()=>fn(t),'gear'+(current===t?' current':''))
+ b.insertAdjacentHTML('afterbegin','<svg class="badge m'+t+'" viewBox="0 0 24 24"><path d="'+marks[t]+'"/></svg>')
+ return b
+ })
+}
+function resolveDuel(){
+ if(duel.own==null||duel.rival==null)return
+ const {i,j,own,rival}=duel
+ board[i].t=turn===me?own:rival
+ board[j].t=turn===me?rival:own
+ modal.close();duel=null;phase='play';move(i,j)
+}
+function standoff(i,j){
+ phase='duel';selected=null;duel={i,j,rival:link?null:Math.floor(Math.random()*3)}
+ board[i].seen=board[j].seen=true
+ render('Standoff · Choose new gear')
+ const pick=t=>{
+ duel.own=t
+ if(link)link.send({pick:t,round})
+ pop('Locked in','<p>Waiting for your friend…</p>',button('Leave match',leave))
+ resolveDuel()
+ }
+ pop('Standoff', '<p>'+names[board[i].t]+' vs '+names[board[j].t]+'. Both fighters survive.<br>Choose new gear in secret.</p>',...gearButtons(3,pick))
+}
 function move(i,j){
  let a=board[i],b=board[j],result=b?outcome(a.t,b.t):1,msg=''
+ if(!result)return standoff(i,j)
  board[i]=null;selected=null;round++
  if(b){
  a.seen=b.seen=true
- msg=b.t===3?'Flag captured!':b.t===4?'Trap sprung! Both fall':result===0?'Tie! Both fall':names[result>0?a.t:b.t]+' beats '+names[result>0?b.t:a.t]
+ msg=b.t===3?'Flag captured!':b.t===4?'Trap sprung! Both fall':names[result>0?a.t:b.t]+' beats '+names[result>0?b.t:a.t]
  }
  if(result>0)board[j]=a
- else if(!result||b.t===4)board[j]=null
+ else if(b.t===4)board[j]=null
  beep(b?155:390)
  turn=1-turn
  const next=moves(turn),other=moves(1-turn)
@@ -117,7 +156,7 @@ function pop(title,body,...buttons){
  modal.append(...buttons);if(!modal.open)modal.showModal()
 }
 const closeBtn=()=>button('Back',()=>modal.close())
-$('help').onclick=()=>pop('How to play','<p>Capture the enemy flag or leave your rival with no legal moves. Ninjas go first.</p><p>Swap your pieces before play. On your turn, move one fighter one square horizontally or vertically. Move onto a rival to attack.</p><i>Rock beats Scissors<br>Scissors beat Paper<br>Paper beats Rock</i><p>Ties remove both fighters. A trap takes its attacker with it. Flags and traps cannot move. Battle survivors stay revealed.</p><p>A match ends in a draw after 300 moves.</p>',closeBtn())
+$('help').onclick=()=>pop('How to play','<p>Capture the enemy flag or leave your rival with no legal moves. Ninjas go first.</p><p>Tap a unit to choose its gear or relocate the flag or trap. Random reshuffles your entire army. On your turn, move one fighter one square horizontally or vertically. Move onto a rival to attack.</p><i>Rock beats Scissors<br>Scissors beat Paper<br>Paper beats Rock</i><p>On a tie, both players choose new gear until one wins. The survivor keeps the new gear. A trap takes its attacker with it. Flags and traps cannot move. Battle survivors stay revealed.</p><p>A match ends in a draw after 300 moves.</p>',closeBtn())
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'×':'♫';beep()}
 function confirmExit(){pop('End match?',link?'Your friend will be disconnected.':'Your formation will reset.',closeBtn(),button('End match',leave,'primary'))}
 function leave(){
@@ -134,7 +173,7 @@ function connect(code){
  if(typeof Peer==='undefined')return fail('Reload the game to enable online play.')
  const host=!code
  if(host)code=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')
- const id='shadowclash-zvl-v1-'+code
+ const id='shadowclash-zvl-v2-'+code
  pop('Connecting','<p>Opening room…</p>',button('Cancel',leave))
  const local=peer=host?new Peer(id):new Peer()
  let pending
@@ -153,20 +192,22 @@ function connect(code){
  pending=c;timeout()
  c.on('open',()=>{
  if(peer!==local)return
- clearTimeout(roomTimer);link=c;modal.close();reset(host?0:1);note('Connected · Arrange your army and press Ready')
+ clearTimeout(roomTimer);link=c;modal.close();reset(host?0:1);note('Connected · Tap a unit to change gear')
  })
  c.on('data',data=>{
  if(link!==c)return
  let a=data?.army,m=data?.move
- if(Array.isArray(a)&&!remoteReady&&a.length===12&&a.every(t=>Number.isInteger(t)&&t>=0&&t<=4)&&[0,1,2,3,4].every(t=>t<3?a.filter(x=>x===t).length>=3:a.filter(x=>x===t).length===1)){
+ if(Array.isArray(a)&&!remoteReady&&a.length===12&&a.every(t=>Number.isInteger(t)&&t>=0&&t<=4)&&[0,1,2,3,4].every(t=>t<3||a.filter(x=>x===t).length===1)){
  board.splice(0,12,...a.map(t=>({t,team:1-me})));remoteReady=true
  if(phase==='waiting'){phase='play';render()}else note('Opponent ready · Set your formation')
- }else if(phase==='play'&&turn!==me&&data.round===round&&Array.isArray(m)&&m.length===2&&m.every(Number.isInteger)&&legal(...m,turn))move(...m)
+ }else if(duel&&duel.rival==null&&data?.round===round&&[0,1,2].includes(data.pick)){
+ duel.rival=data.pick;resolveDuel()
+ }else if(phase==='play'&&turn!==me&&data?.round===round&&Array.isArray(m)&&m.length===2&&m.every(Number.isInteger)&&legal(...m,turn))move(...m)
  else fail('Game states differ. Start a new room.')
  })
  const lost=()=>{if(peer===local&&phase!=='end')fail('Your friend disconnected. Create a new room to play again.')}
  c.on('close',lost);c.on('error',lost)
  }
 }
-modal.oncancel=e=>{if(peer&&!link){e.preventDefault();leave()}}
+modal.oncancel=e=>{if(duel)e.preventDefault();else if(peer&&!link){e.preventDefault();leave()}}
 reset()
