@@ -1,5 +1,3 @@
-let sync
-try{sync=arena();document.body.classList.add('three')}catch(error){console.warn(error)}
 const marks=[
 'M3 16L5 8L11 4L18 6L22 15L17 20H8Z M5 8L12 10L18 6 M12 10L14 16L22 15 M14 16L8 20',
 'M5 3H15L20 8V21H5Z M15 3V9H20 M9 12H16 M9 16H16',
@@ -18,50 +16,49 @@ function beep(freq=520){
  osc.connect(amp).connect(audio.destination);osc.start();osc.stop(audio.currentTime+.2)}catch{}
 }
 function army(team){
- let a=[0,0,0,1,1,1,2,2,2,Math.floor(Math.random()*3),3,4]
- do{for(let i=11;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.indexOf(3)<6)
+ let a=[0,0,0,0,1,1,1,1,2,2,2,2,3,4]
+ do{for(let i=13;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.indexOf(3)<7)
  return a.map(t=>({t,team}))
 }
 function reset(side=0){
  duel=null;clearTimeout(timer);me=side;phase='setup';turn=0;round=1;selected=null;remoteReady=false
- board=[...army(1-me).reverse(),...Array(12).fill(null),...army(me)]
+ board=[...army(1-me).reverse(),...Array(14).fill(null),...army(me)]
  render()
 }
 function note(msg){$('note').textContent=msg}
 function button(label,fn,cls=''){
  let b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=cls;return b
 }
-function adjacent(a,b){return Math.abs(a%6-b%6)+Math.abs(Math.floor(a/6)-Math.floor(b/6))===1}
-function legal(a,b,side){return board[a]?.team===side&&board[a].t<3&&b>=0&&b<36&&adjacent(a,b)&&board[b]?.team!==side}
+function adjacent(a,b){return Math.abs(a%7-b%7)+Math.abs(Math.floor(a/7)-Math.floor(b/7))===1}
+function legal(a,b,side){return board[a]?.team===side&&board[a].t<3&&b>=0&&b<42&&adjacent(a,b)&&board[b]?.team!==side}
 function render(msg,hit){
  const grid=$('board');grid.replaceChildren()
  const setup=phase==='setup',play=phase==='play'&&turn===me
  board.forEach((p,i)=>{
  const own=p?.team===me,show=p&&(own||p.seen||phase==='end')?p.t:5
  const pick=own&&(setup||play&&p.t<3),target=play&&selected!==null&&legal(selected,i,me)
- const b=button('',()=>choose(i),'cell '+((i+Math.floor(i/6))%2?'alt ':'')+(p?(p.team?'red ':'blue '):'')+(selected===i?'selected ':'')+(pick?'pick ':'')+(target?'target ':'')+(i===hit?'hit':''))
- b.setAttribute('aria-label',(p?teams[p.team]+' '+names[show]:'Empty')+' '+('ABCDEF'[i%6])+(1+Math.floor(i/6)))
- if(p&&sync)b.innerHTML='<svg class="badge m'+show+'" viewBox="0 0 24 24"><path d="'+marks[show]+'"/></svg>'
- else if(p)b.append(sprite(p.team,show))
+ const b=button('',()=>choose(i),'cell '+((i+Math.floor(i/7))%2?'alt ':'')+(p?(p.team?'red ':'blue '):'')+(selected===i?'selected ':'')+(pick?'pick ':'')+(target?'target ':'')+(i===hit?'hit':''))
+ b.setAttribute('aria-label',(p?teams[p.team]+' '+names[show]:'Empty')+' '+('ABCDEFG'[i%7])+(1+Math.floor(i/7)))
+ if(p)b.innerHTML=figure(p.team,show,own)
  grid.append(b)
  })
  for(const side of [0,1]){
  let panel=$(side?'right':'left'),n=board.filter(p=>p?.team===side).length
  panel.style.color=side?'var(--b)':'var(--a)'
- panel.innerHTML=teams[side].toUpperCase()+'<small>'+(side===me?'YOU':link?'RIVAL':'CPU')+' · '+n+'/12</small><div class="count">'+Array.from({length:12},(_,i)=>'<b class="'+(i<n?'':'dim')+'"></b>').join('')+'</div>'
- if(!sync)panel.prepend(sprite(side))
+ panel.innerHTML=teams[side].toUpperCase()+'<small>'+(side===me?'YOU':link?'RIVAL':'CPU')+' · '+n+'/14</small><div class="count">'+Array.from({length:14},(_,i)=>'<b class="'+(i<n?'':'dim')+'"></b>').join('')+'</div>'
+
  }
  note(msg||(setup?(selected===null?'Tap any unit to choose its gear':'Choose another piece to swap with '+names[board[selected].t]):phase==='waiting'?'Waiting for your friend to ready up…':turn===me?'Your turn · '+(selected===null?'Select a fighter':names[board[selected].t]+' selected'):'Opponent’s turn…'))
  let a=$('actions');a.replaceChildren()
  if(setup){
- a.append(button('Random',()=>{board.splice(24,12,...army(me));selected=null;beep();render()}),button(link?'Ready':'Play CPU',start,'primary'))
+ a.append(button('Random',()=>{board.splice(28,14,...army(me));selected=null;beep();render()}),button(link?'Ready':'Play CPU',start,'primary'))
  if(!link)a.append(button('Online',lobby,'online'))
  }
- sync?.()
+ statusPanel()
  if(link||!setup)a.append(button(phase==='end'?'New game':link?'Leave':'Restart',()=>phase==='end'?leave():confirmExit()))
 }
 function choose(i){
- if(phase==='setup'&&i>=24){
+ if(phase==='setup'&&i>=28){
  const unit=board[i]
  const equip=t=>{
  if(t>=3){
@@ -73,13 +70,13 @@ function choose(i){
  }else unit.t=t
  modal.close();beep();render()
  }
- pop('Choose gear','<p>'+('ABCDEF'[i%6])+(1+Math.floor(i/6))+' · '+names[unit.t]+'</p>',...gearButtons(5,equip,unit.t))
+ pop('Choose gear','<p>'+('ABCDEFG'[i%7])+(1+Math.floor(i/7))+' · '+names[unit.t]+'</p>',...gearButtons(5,equip,unit.t))
  const info=document.createElement('p')
  info.textContent=unit.t>=3?'Choosing a weapon moves this '+names[unit.t].toLowerCase()+' to the first fighter.':'Choosing Flag or Trap swaps its position with this fighter.'
  modal.append(info,closeBtn())
  }else if(phase==='play'&&turn===me){
  if(selected!==null&&legal(selected,i,me)){
- if(link)link.send({move:[35-selected,35-i],round})
+ if(link)link.send({move:[41-selected,41-i],round})
  move(selected,i)
  }else if(board[i]?.team===me){
  if(board[i].t>2)return note(names[board[i].t]+' stays in place')
@@ -88,13 +85,13 @@ function choose(i){
 }
 function start(){
  beep(850);selected=null
- if(link){phase='waiting';link.send({army:board.slice(24).reverse().map(p=>p.t)})}
+ if(link){phase='waiting';link.send({army:board.slice(28).reverse().map(p=>p.t)})}
  if(!link||remoteReady)phase='play'
  render()
 }
 function moves(side){
  const list=[]
- board.forEach((p,i)=>{if(p?.team===side)for(let j of [i-6,i+6,i-1,i+1])if(legal(i,j,side))list.push([i,j])})
+ board.forEach((p,i)=>{if(p?.team===side)for(let j of [i-7,i+7,i-1,i+1])if(legal(i,j,side))list.push([i,j])})
  return list
 }
 function outcome(a,b){return b===3?1:b===4?-1:a===b?0:(a-b+3)%3===1?1:-1}
@@ -144,7 +141,7 @@ function move(i,j){
  render((msg?msg+' · ':'')+(turn===me?'Your turn':'Opponent’s turn…'),j)
  if(!link&&turn!==me){
  const score=([i,j])=>{
- let p=board[j],v=Math.random()*4+Math.floor(j/6)-Math.floor(i/6)
+ let p=board[j],v=Math.random()*4+Math.floor(j/7)-Math.floor(i/7)
  if(p)v+=p.seen?outcome(board[i].t,p.t)*9:4
  return v}
  const best=next.map(m=>[score(m),m]).sort((a,b)=>b[0]-a[0])[0][1]
@@ -173,7 +170,7 @@ function connect(code){
  if(typeof Peer==='undefined')return fail('Reload the game to enable online play.')
  const host=!code
  if(host)code=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('')
- const id='shadowclash-zvl-v2-'+code
+ const id='shadowclash-zvl-v3-'+code
  pop('Connecting','<p>Opening room…</p>',button('Cancel',leave))
  const local=peer=host?new Peer(id):new Peer()
  let pending
@@ -197,8 +194,8 @@ function connect(code){
  c.on('data',data=>{
  if(link!==c)return
  let a=data?.army,m=data?.move
- if(Array.isArray(a)&&!remoteReady&&a.length===12&&a.every(t=>Number.isInteger(t)&&t>=0&&t<=4)&&[0,1,2,3,4].every(t=>t<3||a.filter(x=>x===t).length===1)){
- board.splice(0,12,...a.map(t=>({t,team:1-me})));remoteReady=true
+ if(Array.isArray(a)&&!remoteReady&&a.length===14&&a.every(t=>Number.isInteger(t)&&t>=0&&t<=4)&&[0,1,2,3,4].every(t=>t<3||a.filter(x=>x===t).length===1)){
+ board.splice(0,14,...a.map(t=>({t,team:1-me})));remoteReady=true
  if(phase==='waiting'){phase='play';render()}else note('Opponent ready · Set your formation')
  }else if(duel&&duel.rival==null&&data?.round===round&&[0,1,2].includes(data.pick)){
  duel.rival=data.pick;resolveDuel()

@@ -1,0 +1,65 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 0;gap:18px;background:radial-gradient(ellipse at 50% 36%,#f5f6b9,#b7d77c 62%,#6d9d56);font:700 16px 'Trebuchet MS',Arial,sans-serif;color:#253b32;text-align:center}
+header,main{width:min(95vw,124svh,1120px);display:flex;align-items:center;justify-content:space-between}
+header{letter-spacing:3px;font-size:12px}
+h1{margin:0 0 4px;font:bold italic clamp(28px,5svh,48px) Georgia;letter-spacing:-1px;color:#203d34;text-shadow:0 2px #fffee1}
+i{color:#b94125}
+main{gap:18px;background:#3f653e;padding:14px;align-items:stretch;border:3px solid #284a37;border-radius:22px;box-shadow:inset 0 3px #759354,0 6px #254134,0 12px 30px #27452840}
+section{display:flex;flex:1;flex-direction:column;min-width:0}
+aside{display:flex;justify-content:center;gap:10px;align-items:center;color:#fff9ce;height:36px;font-size:16px;letter-spacing:1px}
+aside.mine{order:3}
+small{font-size:12px;color:#e5f5b8}
+.count{display:flex;gap:2px}
+.count b{background:#ff8b66;width:6px;height:11px;border-radius:2px}
+#left b{background:#82d9ff}.dim{opacity:.2}
+#board{width:100%;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);aspect-ratio:7/6;border:3px solid #edf2bb;border-radius:7px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;padding:11px 14px;border-radius:10px;background:#fffae4;border:2px solid #35573d;box-shadow:0 3px #304633;touch-action:manipulation}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(2px)}
+header button{padding:0;width:40px;height:40px;font-size:20px}
+.primary{background:#ffd15b}.online{background:#225aa3;color:white}
+.cell{position:relative;border:0;border-radius:0;box-shadow:none;padding:0;background:#a9cf70;cursor:default}
+.cell.alt{background:#d0e78d}
+.unit{width:100%;display:block;pointer-events:none}
+.cell .unit{position:absolute;bottom:1%;left:0}
+.pick,.target{cursor:pointer}
+.pick:hover,.selected,.target{background:#ffe985;box-shadow:inset 0 0 0 3px #fff9c7}
+.selected .unit{animation:bob .45s infinite alternate}
+.head{animation:bob 1.7s ease-in-out infinite alternate}
+.alt .head{animation-delay:-1s}
+.target:empty:after{content:"";display:block;margin:auto;width:25%;aspect-ratio:1;border-radius:50%;background:#78a04a}
+.hit .unit{animation:arrive .33s}
+.hit:after{content:"";position:absolute;inset:0 47%;background:white;box-shadow:0 0 8px orange;animation:cut .4s forwards;pointer-events:none}
+@keyframes cut{from{transform:rotate(48deg) scaleY(1.3)}to{transform:rotate(48deg) scaleY(.1);opacity:0}}
+@keyframes arrive{from{transform:translateY(-28%) scale(1.15)}}
+@keyframes bob{to{transform:translateY(-3px)}}
+article,dialog{background:#f8f5d5;border:2px solid #314e30;border-radius:14px}
+article{width:24%;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:9px}
+#step{text-transform:uppercase;font-size:13px;letter-spacing:2px}
+#portrait{width:min(90%,18vh);margin:0 auto;background:#dce9a1;border-radius:50%}
+#note{font-size:15px;line-height:1.4;padding:7px 0}
+#actions{display:flex;flex-direction:column;gap:10px}
+dialog{width:min(94vw,400px);color:inherit;padding:20px;line-height:1.45;box-shadow:0 6px #24402b}
+dialog::backdrop{background:#152717aa}
+h2{margin:0}
+dialog button{margin:5px}
+p{font-weight:500}
+input{background:white;text-transform:uppercase;width:145px;text-align:center;padding:11px;border-radius:7px;letter-spacing:3px}
+#code{font-size:30px;letter-spacing:5px;color:#235698}
+.gear{width:28%;padding:8px 0;font-size:14px}
+.gear.current{background:#ffda63}
+.badge{display:block;width:34px;height:34px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-aspect-ratio:11/10),(max-width:760px){
+main{flex-direction:column;padding:7px;gap:6px;width:min(97vw,77svh)}
+section{flex:auto}
+article{width:100%;padding:9px;gap:4px}
+#portrait,#gearName{display:none}
+#step{font-size:11px}
+#actions{flex-direction:row;justify-content:center;gap:6px}
+#actions button{padding:10px;font-size:14px}
+#note{font-size:14px;padding:4px 0}
+aside{font-size:13px;height:32px}
+header{font-size:10px}h1{font-size:28px}
+.count b{width:4px}
+}
