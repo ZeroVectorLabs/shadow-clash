@@ -127,7 +127,7 @@ function move(i,j){
  board[i]=null;selected=null;round++
  if(b){
  a.seen=b.seen=true
- msg=b.t===3?'Flag captured!':b.t===4?'Trap sprung! Both fall':names[result>0?a.t:b.t]+' beats '+names[result>0?b.t:a.t]
+ msg=b.t===3?'Flag captured!':b.t===4?'Trap sprung! Both fall':['Rock crushes Scissors','Paper covers Rock','Scissors cut Paper'][result>0?a.t:b.t]
  }
  if(result>0)board[j]=a
  else if(b.t===4)board[j]=null

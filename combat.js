@@ -48,7 +48,7 @@ function battle(a,b,msg,done){
  const spark=document.createElement('i')
  q('.impact').append(spark)
  const angle=360*i/32
- motion(spark,[{opacity:1,transform:'rotate('+angle+'deg) translateX(0)'},{opacity:0,transform:'rotate('+angle+'deg) translateX('+(8+Math.random()*18)+'vmin) scaleX(2)'}],380+Math.random()*230,950)
+ motion(spark,[{opacity:0,transform:'rotate('+angle+'deg) translateX(0)'},{offset:.05,opacity:1,transform:'rotate('+angle+'deg) translateX(1vmin)'},{opacity:0,transform:'rotate('+angle+'deg) translateX('+(8+Math.random()*18)+'vmin) scaleX(2)'}],380+Math.random()*230,950)
  }
  cue(640,()=>beep(720));cue(960,()=>beep(type==='cut'?1300:135));cue(1050,()=>beep(90))
  cue(2380,close)
@@ -62,7 +62,7 @@ function celebrate(winner,reason){
  champ.classList.add('team'+winner)
  const arms=[-1,1].map(s=>`<g transform="translate(${s<0?24:74},60) scale(${s},1)"><g class="fist"><path d="M0 0L15 -16" stroke="${winner?'#e74330':'#206ada'}" stroke-width="11"/><rect x="8" y="-27" width="16" height="16" rx="6"/></g></g>`).join('')
  champ.querySelector('.weapon').insertAdjacentHTML('beforeend',arms)
- if(reduced())return
+ if(reduced()||winner!==me)return
  for(let i=0;i<56;i++){
  const bit=document.createElement('i')
  bit.className='confetti'
