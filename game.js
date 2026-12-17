@@ -155,7 +155,7 @@ function pop(title,body,...buttons){
 }
 const closeBtn=()=>button('Back',()=>modal.close())
 $('help').onclick=()=>pop('How to play','<p>Capture the enemy flag or leave your rival with no legal moves. Ninjas go first.</p><p>Tap a unit to choose its gear or relocate the flag or trap. Random reshuffles your entire army. On your turn, move one fighter one square horizontally or vertically. Move onto a rival to attack.</p><i>Rock beats Scissors<br>Scissors beat Paper<br>Paper beats Rock</i><p>On a tie, both players choose new gear until one wins. The survivor keeps the new gear. A trap takes its attacker with it. Flags and traps cannot move. Battle survivors stay revealed.</p><p>A match ends in a draw after 300 moves.</p>',closeBtn())
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'×':'♫';beep()}
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'×':'FX';beep()}
 function confirmExit(){pop('End match?',link?'Your friend will be disconnected.':'Your formation will reset.',closeBtn(),button('End match',leave,'primary'))}
 function leave(){
  clearTimeout(roomTimer);let old=peer;peer=link=null;old?.destroy();modal.close();reset()
