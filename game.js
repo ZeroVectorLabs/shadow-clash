@@ -37,7 +37,7 @@ function render(msg,hit){
  board.forEach((p,i)=>{
  const own=p?.team===me,show=p&&(own||p.seen||phase==='end')?p.t:5
  const pick=own&&(setup||play&&p.t<3),target=play&&selected!==null&&legal(selected,i,me)
- const b=button('',()=>choose(i),'cell '+((i+Math.floor(i/7))%2?'alt ':'')+(p?(p.team?'red ':'blue '):'')+(selected===i?'selected ':'')+(pick?'pick ':'')+(target?'target ':'')+(i===hit?'hit':''))
+ const b=button('',()=>choose(i),'cell '+((i)%2?'alt ':'')+(p?(p.team?'red ':'blue '):'')+(selected===i?'selected ':'')+(pick?'pick ':'')+(target?'target ':'')+(i===hit?'hit':''))
  b.setAttribute('aria-label',(p?teams[p.team]+' '+names[show]:'Empty')+' '+('ABCDEFG'[i%7])+(1+Math.floor(i/7)))
  if(p)b.innerHTML=figure(p.team,show,own)
  grid.append(b)
@@ -121,6 +121,14 @@ function standoff(i,j){
  }
  pop('Standoff', '<p>'+names[board[i].t]+' vs '+names[board[j].t]+'. Both fighters survive.<br>Choose new gear in secret.</p>',...gearButtons(3,pick))
 }
+function battle(a,b,msg){
+ const burst=document.createElement('div')
+ burst.className='clash'
+ const ninja=a.team?b:a,samurai=a.team?a:b
+ burst.innerHTML=figure(0,ninja.t,false)+figure(1,samurai.t,false)+'<strong>'+msg+'</strong>'
+ $('board').append(burst)
+ setTimeout(()=>burst.remove(),1170)
+}
 function move(i,j){
  let a=board[i],b=board[j],result=b?outcome(a.t,b.t):1,msg=''
  if(!result)return standoff(i,j)
@@ -136,16 +144,17 @@ function move(i,j){
  const next=moves(turn),other=moves(1-turn)
  if(b?.t===3||!next.length||!other.length||round>300){
  let winner=b?.t===3?a.team:!next.length&&!other.length?-1:!next.length?1-turn:!other.length?turn:-1
- phase='end';render((winner<0?'Draw':winner===me?'Victory!':'Defeat')+' · '+(b?.t===3?'Flag captured':round>300?'Turn limit':'No moves left'),j);return
+ phase='end';render((winner<0?'Draw':winner===me?'Victory!':'Defeat')+' · '+(b?.t===3?'Flag captured':round>300?'Turn limit':'No moves left'),j);if(b)battle(a,b,msg);return
  }
  render((msg?msg+' · ':'')+(turn===me?'Your turn':'Opponent’s turn…'),j)
+ if(b)battle(a,b,msg)
  if(!link&&turn!==me){
  const score=([i,j])=>{
  let p=board[j],v=Math.random()*4+Math.floor(j/7)-Math.floor(i/7)
  if(p)v+=p.seen?outcome(board[i].t,p.t)*9:4
  return v}
  const best=next.map(m=>[score(m),m]).sort((a,b)=>b[0]-a[0])[0][1]
- timer=setTimeout(()=>move(...best),950)
+ timer=setTimeout(()=>move(...best),b?1450:950)
  }
 }
 function pop(title,body,...buttons){

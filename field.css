@@ -63,3 +63,31 @@ aside{font-size:13px;height:32px}
 header{font-size:10px}h1{font-size:28px}
 .count b{width:4px}
 }
+body{background:#82b1a1 url(valley.svg) center/cover fixed;gap:8px;padding:6px 0 12px;overflow-x:hidden}
+header,main{width:min(98vw,135svh,1540px)}
+header{color:#1b3632}
+h1{font-size:clamp(26px,4.4svh,52px);margin:0}
+main{padding:6px 12px 8px;gap:12px;border-radius:16px;background:linear-gradient(120deg,#244737ef,#132e2bee);border-color:#d4ad62;box-shadow:0 5px #402d28,0 16px 40px #0a23278c}
+aside{height:30px}
+article{width:22%;margin:12px 0;background:linear-gradient(#fffbdf,#f3dda9);border:3px double #a37840}
+.cell{background:#9fc861}
+.cell.alt{background:#c6e788}
+#board{border-color:#ffefb4;position:relative}
+.clash{position:absolute;inset:22% -1%;z-index:6;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#102b58f5 48%,#ffe396 49%,#fffbde 50%,#9c2821f5 51%);border-block:3px solid #fbdc87;pointer-events:none;animation:flash 1.15s both;overflow:hidden;box-shadow:0 8px 30px #26372277}
+.clash .unit{width:36%;animation:rush 1.1s both}
+.clash .unit:nth-child(2){animation-name:rushBack}
+.clash strong{position:absolute;bottom:3%;color:white;background:#152939ef;padding:5px 13px;border-radius:18px;font-size:clamp(12px,2.4vw,22px)}
+.clash:after,.clash:before{content:"";position:absolute;inset:2% 49%;background:white;box-shadow:0 0 12px 5px gold;animation:spark .46s .3s both;transform:rotate(46deg)}
+.clash:before{transform:rotate(-46deg);z-index:2}
+@keyframes spark{0%,100%{opacity:0;scale:1 0}30%{opacity:1;scale:1 1.25}}
+@keyframes flash{0%,100%{opacity:0;clip-path:inset(48% 0)}12%,87%{opacity:1;clip-path:inset(0)}}
+@keyframes rush{0%{transform:translateX(-160%)}35%{transform:translateX(18%) rotate(17deg)}55%,100%{transform:translateX(-20%) rotate(-7deg)}}
+@keyframes rushBack{0%{transform:translateX(160%) scaleX(-1)}35%{transform:translateX(-18%) rotate(-17deg) scaleX(-1)}55%,100%{transform:translateX(20%) rotate(7deg) scaleX(-1)}}
+@media(max-aspect-ratio:11/10),(max-width:760px){
+main{width:min(100vw,91svh);padding:3px;gap:2px;border-width:1px;border-radius:8px}
+article{width:100%;margin:0;padding:6px}
+header{width:96vw}
+body{gap:12px}
+aside{height:29px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.clash{display:none}}
